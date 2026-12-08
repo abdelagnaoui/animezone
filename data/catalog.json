@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": "bbb-open-movie-2008",
+    "title": "Big Buck Bunny (2008)",
+    "episode": "Full Movie · 10 min",
+    "videoUrl": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.mp4",
+    "poster": "",
+    "credit": "© copyright 2008, Blender Foundation / www.bigbuckbunny.org",
+    "license": "Creative Commons Attribution 3.0 (CC BY 3.0)",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+  }
+]
