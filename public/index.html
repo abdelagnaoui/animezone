@@ -2,27 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b13"><title>AnimeZone — Anime discovery</title>
-<link rel="stylesheet" href="/style.css">
+<meta name="theme-color" content="#080808"><title>AnimeZone — Discover your next anime</title>
+<link rel="preconnect" href="https://cdn.myanimelist.net"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/">ANIME<span>ZONE</span></a>
-  <nav><a href="#home">Home</a><a href="#popular">Popular</a><a href="#airing">Airing</a><a href="#watchlist">My List ♥</a></nav>
-  <form id="searchForm" class="search"><input id="searchInput" placeholder="Search anime..." autocomplete="off"><button aria-label="Search">⌕</button></form>
+  <a class="brand" href="/" aria-label="AnimeZone home"><span class="brand-mark">A</span><span class="brand-name">ANIME<span>ZONE</span></span></a>
+  <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#popular">Category</a><a href="#popular">Top Anime</a><a href="#about">About Us</a></nav>
+  <div class="top-actions">
+    <form id="searchForm" class="search"><input id="searchInput" placeholder="Search anime..." autocomplete="off" aria-label="Search anime"><button aria-label="Search">⌕</button></form>
+    <a class="signup" href="#watchlist">Sign Up</a>
+  </div>
 </header>
 <main class="container" id="home">
-  <section class="hero"><div class="hero-copy"><div class="eyebrow">YOUR ANIME UNIVERSE</div><h1>Discover your<br><em>next favorite.</em></h1><p>Explore anime, follow your favorites and find your next great story.</p><div class="hero-actions"><a class="btn primary" href="#popular">Explore anime <b>→</b></a><a class="btn ghost" href="#watchlist">My watchlist ♥</a></div></div></section>
-  <div class="notice">AnimeZone is a discovery and catalog platform. Streaming is available only for videos you own or are licensed to distribute.</div>
+  <section class="showcase" aria-label="Featured anime">
+    <div id="featuredMain" class="featured-main"><div class="feature-fallback"><span class="eyebrow">WELCOME TO ANIMEZONE</span><h1>Discover your next adventure</h1><p>Explore the worlds, stories and characters you love.</p><a class="watch-btn" href="#popular">Explore Anime <span>▶</span></a></div></div>
+    <div class="featured-side">
+      <div id="featuredSideOne" class="featured-small"><div class="side-fallback">Loading anime…</div></div>
+      <div id="featuredSideTwo" class="featured-small"><div class="side-fallback">Loading anime…</div></div>
+    </div>
+  </section>
+  <div class="notice">AnimeZone is an anime discovery and catalog platform. Videos are available only when owned or licensed for distribution.</div>
   <section class="section" id="searchSection" hidden><div class="section-head"><h2>Search results</h2><span id="searchInfo" class="muted"></span></div><div id="searchGrid" class="grid"></div></section>
-  <section class="section" id="popular"><div class="section-head"><h2>Popular anime</h2><span class="muted">Trending with fans</span></div><div id="popularGrid" class="grid"><p class="muted">Loading anime…</p></div></section>
-  <section class="section" id="airing"><div class="section-head"><h2>Currently airing</h2><span class="muted">New and ongoing series</span></div><div id="airingGrid" class="grid"><p class="muted">Loading anime…</p></div></section>
-  <section class="section" id="watchlist"><div class="section-head"><h2>My watchlist</h2><span class="muted">Saved on this device</span></div><div id="watchlistGrid" class="grid"><p class="muted">Your list is empty. Open an anime and tap “Add to list”.</p></div></section>
-  <section class="section" id="episodes"><div class="section-head"><h2>Available licensed videos</h2><span class="muted">From the site catalog</span></div><div id="videoGrid" class="video-grid"><p class="muted">Loading catalog…</p></div></section>
-
+  <section class="section" id="popular"><div class="section-head"><div><span class="section-kicker">EXPLORE</span><h2>Top Anime</h2></div><span class="muted">Popular with fans</span></div><div id="popularGrid" class="grid"><p class="muted">Loading anime…</p></div></section>
+  <section class="section" id="airing"><div class="section-head"><div><span class="section-kicker">DON'T MISS</span><h2>Currently Airing</h2></div><span class="muted">New episodes and ongoing series</span></div><div id="airingGrid" class="grid"><p class="muted">Loading anime…</p></div></section>
+  <section class="section" id="watchlist"><div class="section-head"><div><span class="section-kicker">YOUR COLLECTION</span><h2>My Watchlist</h2></div><span class="muted">Saved on this device</span></div><div id="watchlistGrid" class="grid"><p class="muted">Your list is empty. Open an anime and tap “Add to list”.</p></div></section>
+  <section class="section" id="episodes"><div class="section-head"><div><span class="section-kicker">YOUR NEXT EPISODE</span><h2>Licensed Videos</h2></div><span class="muted">From the site catalog</span></div><div id="videoGrid" class="video-grid"><p class="muted">Loading catalog…</p></div></section>
 </main>
-<footer><div class="container">© 2026 AnimeZone. Anime metadata provided by Jikan API. Artwork and titles belong to their respective owners.</div></footer>
-<div id="modal" class="modal" aria-hidden="true"><div class="modal-card"><button id="closeModal" class="close">×</button><div id="modalContent"></div></div></div>
+<footer id="about"><div class="container"><span class="footer-brand">ANIMEZONE</span><p>© 2026 AnimeZone. Anime metadata provided by Jikan API. Artwork and titles belong to their respective owners.</p></div></footer>
+<div id="modal" class="modal" aria-hidden="true"><div class="modal-card"><button id="closeModal" class="close" aria-label="Close">×</button><div id="modalContent"></div></div></div>
 <div id="toast" class="toast"></div>
 <script src="/app.js"></script>
 </body></html>
