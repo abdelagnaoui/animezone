@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b13"><title>AnimeZone · Owner Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="topbar"><a class="brand" href="/">ANIME<span>ZONE</span></a><nav><a href="/">← Back to site</a></nav></header>
+<main class="container admin-page">
+<section class="section admin" id="loginPanel"><div class="section-head"><h2>Owner login</h2><span class="muted">Private tools</span></div><p class="muted small">Sign in with your owner password to manage licensed episodes.</p>
+<form id="loginForm" class="admin-form"><input id="adminPassword" type="password" placeholder="Owner password" autocomplete="current-password" required><button class="btn primary">Sign in</button></form><p id="loginMessage" class="muted small" role="status"></p></section>
+<section class="section admin" id="ownerPanel" hidden><div class="section-head"><h2>Manage licensed episodes</h2><button id="logoutBtn" class="btn ghost">Sign out</button></div>
+<form id="adminForm" class="admin-form"><input id="videoTitle" placeholder="Anime title" required><input id="videoEpisode" placeholder="Episode number" value="1"><input id="videoUrl" type="url" placeholder="Licensed MP4 / video URL" required><input id="videoPoster" type="url" placeholder="Poster image URL (optional)"><input id="animeId" placeholder="Jikan anime ID (optional)"><button class="btn primary">Add episode</button></form>
+<p id="adminMessage" class="muted small" role="status"></p><div class="section-head"><h2>Your catalog</h2></div><div id="adminCatalog" class="video-grid"></div></section></main><script src="/admin.js"></script></body></html>
