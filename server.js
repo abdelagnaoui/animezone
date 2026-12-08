@@ -6,6 +6,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const DB_FILE = path.join(__dirname, "data", "catalog.json");
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -20,11 +23,35 @@ function writeCatalog(items) {
 }
 function adminOnly(req, res, next) {
   const token = req.headers["x-admin-password"];
-  if (!token || token !== ADMIN_PASSWORD) return res.status(401).json({ error: "Invalid admin password." });
+  if (!ADMIN_PASSWORD || !token || token !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "Invalid admin password." });
+  }
   next();
 }
 
-// Search and catalog data are fetched server-side from Jikan (MyAnimeList data API).
+async function supabaseRequest(table, options = {}) {
+  const { method = "GET", query = "", body, prefer } = options;
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query ? `?${query}` : ""}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+      ...(prefer ? { Prefer: prefer } : {})
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!response.ok) {
+    const message = data && data.message ? data.message : "Supabase database request failed.";
+    throw new Error(message);
+  }
+  return data;
+}
+
+// Search and catalog data are fetched server-side from Jikan.
 app.get("/api/anime/top", async (req, res) => {
   try {
     const page = Math.max(1, Math.min(10, Number(req.query.page) || 1));
@@ -57,21 +84,42 @@ app.get("/api/anime/:id", async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
-// Verify owner password without ever returning it to the browser.
 app.post("/api/admin/login", (req, res) => {
   const password = String((req.body || {}).password || "");
-  if (!password || password !== ADMIN_PASSWORD) return res.status(401).json({ error: "Incorrect admin password." });
+  if (!ADMIN_PASSWORD || !password || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "Incorrect admin password." });
+  }
   res.json({ ok: true });
 });
 
-// Licensed titles and video URLs are managed by the site owner.
-app.get("/api/catalog", (req, res) => res.json(readCatalog()));
-app.post("/api/catalog", adminOnly, (req, res) => {
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, database: useSupabase ? "supabase-configured" : "json-fallback" });
+});
+
+app.get("/api/catalog", async (req, res) => {
+  if (!useSupabase) return res.json(readCatalog());
+  try {
+    const rows = await supabaseRequest("video_sources", {
+      query: "select=id,source_url,quality,language,episode:episodes(id,episode_number,anime:anime(title,poster_url))&order=created_at.desc"
+    });
+    const items = (rows || []).map(row => ({
+      id: row.id,
+      title: row.episode?.anime?.title || "Untitled anime",
+      episode: row.episode?.episode_number ?? "1",
+      videoUrl: row.source_url,
+      poster: row.episode?.anime?.poster_url || "",
+      quality: row.quality || "",
+      language: row.language || ""
+    }));
+    res.json(items);
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
+app.post("/api/catalog", adminOnly, async (req, res) => {
   const { title, animeId, episode, videoUrl, poster } = req.body || {};
   if (!title || !videoUrl || !/^https?:\/\//i.test(videoUrl)) {
     return res.status(400).json({ error: "Title and a valid licensed video URL are required." });
   }
-  const items = readCatalog();
   const item = {
     id: Date.now().toString(),
     title: String(title).slice(0, 120),
@@ -81,16 +129,75 @@ app.post("/api/catalog", adminOnly, (req, res) => {
     poster: poster && /^https?:\/\//i.test(poster) ? String(poster).slice(0, 2000) : "",
     addedAt: new Date().toISOString()
   };
-  items.unshift(item);
-  writeCatalog(items);
-  res.status(201).json(item);
+
+  if (!useSupabase) {
+    const items = readCatalog();
+    items.unshift(item);
+    writeCatalog(items);
+    return res.status(201).json(item);
+  }
+
+  try {
+    const externalSource = item.animeId ? "jikan" : "animezone";
+    const externalId = item.animeId || `manual-${Date.now()}`;
+    const animeRows = await supabaseRequest("anime", {
+      method: "POST",
+      query: "on_conflict=external_source,external_id",
+      prefer: "resolution=merge-duplicates,return=representation",
+      body: {
+        external_source: externalSource,
+        external_id: externalId,
+        title: item.title,
+        poster_url: item.poster || null
+      }
+    });
+    const anime = animeRows && animeRows[0];
+    if (!anime) throw new Error("Could not create or find the anime record.");
+
+    const episodeRows = await supabaseRequest("episodes", {
+      method: "POST",
+      query: "on_conflict=anime_id,season_number,episode_number",
+      prefer: "resolution=merge-duplicates,return=representation",
+      body: {
+        anime_id: anime.id,
+        season_number: 1,
+        episode_number: Number(item.episode) || 1
+      }
+    });
+    const episodeRow = episodeRows && episodeRows[0];
+    if (!episodeRow) throw new Error("Could not create or find the episode record.");
+
+    const sourceRows = await supabaseRequest("video_sources", {
+      method: "POST",
+      prefer: "return=representation",
+      body: {
+        episode_id: episodeRow.id,
+        provider: "AnimeZone admin",
+        source_type: "other",
+        source_url: item.videoUrl,
+        rights_confirmed: true
+      }
+    });
+    const source = sourceRows && sourceRows[0];
+    res.status(201).json({ ...item, id: source?.id || item.id });
+  } catch (e) { res.status(502).json({ error: e.message }); }
 });
-app.delete("/api/catalog/:id", adminOnly, (req, res) => {
-  const items = readCatalog();
-  const next = items.filter(x => x.id !== req.params.id);
-  if (next.length === items.length) return res.status(404).json({ error: "Entry not found." });
-  writeCatalog(next);
-  res.json({ ok: true });
+
+app.delete("/api/catalog/:id", adminOnly, async (req, res) => {
+  if (!useSupabase) {
+    const items = readCatalog();
+    const next = items.filter(x => x.id !== req.params.id);
+    if (next.length === items.length) return res.status(404).json({ error: "Entry not found." });
+    writeCatalog(next);
+    return res.json({ ok: true });
+  }
+  try {
+    await supabaseRequest("video_sources", {
+      method: "DELETE",
+      query: `id=eq.${encodeURIComponent(req.params.id)}`
+    });
+    res.json({ ok: true });
+  } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
