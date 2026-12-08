@@ -175,7 +175,7 @@ app.post("/api/catalog", adminOnly, async (req, res) => {
         provider: "AnimeZone admin",
         source_type: "other",
         source_url: item.videoUrl,
-        rights_confirmed: true
+        rights_confirmed: false
       }
     });
     const source = sourceRows && sourceRows[0];
