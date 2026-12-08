@@ -1,35 +1,38 @@
-# AnimeZone — Full-stack starter
+# AnimeZone — Full-stack anime catalog
 
-A responsive anime discovery website with a small Node.js backend, search, details, local watchlist, and an owner-managed catalog for videos you are authorized to distribute.
+Responsive anime discovery site with a Node.js/Express backend, Jikan metadata, local watchlist, and an owner-managed licensed-video catalog.
 
 ## Requirements
 - Node.js 18 or newer
-- Internet connection for anime metadata from Jikan API
+- Supabase project (PostgreSQL)
+- Internet access for Jikan anime metadata
+
+## Configure environment
+Set these variables in your hosting provider's environment-variable settings (or in a local, untracked `.env` file):
+
+- `ADMIN_PASSWORD`: strong private admin password
+- `SUPABASE_URL`: project URL, e.g. `https://YOUR_PROJECT_REF.supabase.co`
+- `SUPABASE_SERVICE_ROLE_KEY`: server-side service-role key from Supabase API keys
+
+Never commit `.env` or expose the service-role key in browser JavaScript. Keep Supabase RLS enabled. The backend uses the service-role key only on the server. If Supabase variables are absent, the app falls back to the local JSON catalog for development.
 
 ## Run locally
-1. Extract the ZIP.
-2. Open a terminal in this folder.
-3. Run `npm install`
-4. Copy `.env.example` to `.env` (or set the environment variables manually).
-5. Change `ADMIN_PASSWORD` to a strong private password.
-6. Run `npm start`
-7. Open http://localhost:3000
+1. Run `npm install`.
+2. Create a local `.env` file using `.env.example` as a guide.
+3. Set a strong `ADMIN_PASSWORD` and your Supabase server credentials.
+4. Run `npm start`.
+5. Open http://localhost:3000.
 
-The server currently reads `ADMIN_PASSWORD` from the environment. If you do not use a `.env` loader, set it in your shell before starting:
-- Windows PowerShell: `$env:ADMIN_PASSWORD="your-strong-password"; npm start`
-- macOS/Linux: `ADMIN_PASSWORD="your-strong-password" npm start`
+## Database
+Run `supabase/schema.sql` once in the Supabase SQL Editor. The backend stores anime, episode, and video-source records in the corresponding tables. The `/api/health` endpoint reports whether Supabase environment variables are configured.
 
 ## Included
-- Responsive homepage inspired by modern anime catalog layouts
-- Popular and currently airing anime sections
-- Anime search and detail modal (Jikan API)
-- Watchlist saved in the visitor's browser
-- Admin form for adding licensed video URLs
-- JSON-file persistence in `data/catalog.json`
+- Popular and currently airing anime, search, and details via Jikan
+- Browser-local watchlist
+- Admin form for adding and deleting licensed video sources
+- Supabase PostgreSQL catalog with JSON fallback for local development
 
-## Important before public launch
-- Only upload, embed, or stream video content you own or have explicit distribution rights for. This starter does not scrape HiAnime or provide pirated streams.
-- Change the default admin password and put the site behind HTTPS.
-- For production, replace JSON storage with PostgreSQL/MySQL, add proper admin login/session security, validation, rate limiting, backups, and a CDN/video host.
-- Jikan is an unofficial API and has rate limits/availability constraints. Review its terms and MyAnimeList's applicable terms before commercial use.
-- Use licensed artwork or confirm permissions for images used commercially.
+## Important
+Only add video sources that you own or have explicit distribution rights to. Confirm rights before making any source public. The app does not scrape or bypass unauthorized streaming services.
+
+Before public launch, add secure admin sessions (rather than a browser-stored password), rate limiting, input validation, monitoring, backups, and a suitable licensed video host/CDN. Review Jikan and artwork providers' terms for your use case.
