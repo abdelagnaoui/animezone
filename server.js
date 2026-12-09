@@ -13,6 +13,10 @@ const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 const jikanCache = new Map();
 let jikanQueue = Promise.resolve();
 let lastJikanRequestAt = 0;
+function logJikanError(label, error) {
+  const cause = error && error.cause;
+  console.error(label, error?.message || error, cause ? { causeCode: cause.code, causeMessage: cause.message, causeName: cause.name } : "No nested cause");
+}
 async function fetchJikan(apiPath, ttlMs) {
   const cached = jikanCache.get(apiPath);
   if (cached && Date.now() - cached.savedAt < ttlMs) return cached.data;
@@ -86,19 +90,19 @@ async function supabaseRequest(table, options = {}) {
 // Jikan proxy with server-side caching and request throttling.
 app.get("/api/anime/top", async (req, res) => {
   try { const page = Math.max(1, Math.min(10, Number(req.query.page) || 1)); res.set("Cache-Control", "public, max-age=300"); res.json(await fetchJikan("/top/anime?page=" + page + "&limit=18", 600000)); }
-  catch (e) { console.error("Jikan top anime:", e.message); res.status(502).json({ error: "Anime data is temporarily unavailable. Please try again shortly." }); }
+  catch (e) { logJikanError("Jikan top anime:", e); res.status(502).json({ error: "Anime data is temporarily unavailable. Please try again shortly." }); }
 });
 app.get("/api/anime/airing", async (req, res) => {
   try { res.set("Cache-Control", "public, max-age=300"); res.json(await fetchJikan("/seasons/now?limit=18", 600000)); }
-  catch (e) { console.error("Jikan airing anime:", e.message); res.status(502).json({ error: "Currently airing anime is temporarily unavailable." }); }
+  catch (e) { logJikanError("Jikan airing anime:", e); res.status(502).json({ error: "Currently airing anime is temporarily unavailable." }); }
 });
 app.get("/api/anime/search", async (req, res) => {
   try { const q = String(req.query.q || "").trim().slice(0, 100); if (!q) return res.json({ data: [] }); res.set("Cache-Control", "public, max-age=60"); res.json(await fetchJikan("/anime?q=" + encodeURIComponent(q) + "&limit=18", 60000)); }
-  catch (e) { console.error("Jikan search:", e.message); res.status(502).json({ error: "Anime search is temporarily unavailable." }); }
+  catch (e) { logJikanError("Jikan search:", e); res.status(502).json({ error: "Anime search is temporarily unavailable." }); }
 });
 app.get("/api/anime/:id", async (req, res) => {
   try { const id = String(req.params.id || ""); if (!/^\d{1,10}$/.test(id)) return res.status(400).json({ error: "Invalid anime ID." }); res.json(await fetchJikan("/anime/" + id + "/full", 1800000)); }
-  catch (e) { console.error("Jikan details:", e.message); res.status(502).json({ error: "Anime details are temporarily unavailable." }); }
+  catch (e) { logJikanError("Jikan details:", e); res.status(502).json({ error: "Anime details are temporarily unavailable." }); }
 });
 app.post("/api/admin/login", (req, res) => {
   const password = String((req.body || {}).password || "");
