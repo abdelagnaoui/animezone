@@ -32,6 +32,9 @@ Run `supabase/schema.sql` once in the Supabase SQL Editor. The backend stores an
 - Admin form for adding and deleting licensed video sources
 - Supabase PostgreSQL catalog with JSON fallback for local development
 
+## Demo media and attribution
+The catalog includes Big Buck Bunny as a playback test. It is an animated short by the Blender Foundation, licensed under Creative Commons Attribution 3.0 (CC BY 3.0). Keep the film's full credits and provide this attribution when redistributing it: `© copyright 2008, Blender Foundation / www.bigbuckbunny.org`. License: https://creativecommons.org/licenses/by/3.0/ . The demo entry points to the Blender-hosted video; confirm playback in the deployed player before relying on that source.
+
 ## Important
 Only add video sources that you own or have explicit distribution rights to. Confirm rights before making any source public. The app does not scrape or bypass unauthorized streaming services.
 
