@@ -22,7 +22,7 @@ const fallbackAnime = [
   { mal_id: 5114, title: "Fullmetal Alchemist: Brotherhood", title_english: "Fullmetal Alchemist: Brotherhood", type: "TV", year: 2009, score: 9.1, synopsis: "Two brothers search for a way to restore what they lost after a forbidden alchemical act.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Fantasy" }] },
   { mal_id: 9253, title: "Steins;Gate", title_english: "Steins;Gate", type: "TV", year: 2011, score: 9.0, synopsis: "A group of friends discovers unexpected consequences while experimenting with messages to the past.", images: { jpg: {} }, genres: [{ name: "Sci-Fi" }, { name: "Thriller" }] },
   { mal_id: 11061, title: "Hunter x Hunter", title_english: "Hunter x Hunter", type: "TV", year: 2011, score: 9.0, synopsis: "A young boy begins a journey to become a Hunter and find his absent father.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Adventure" }] },
-  { mal_id: 9253 + 1, title: "Gintama", title_english: "Gintama", type: "TV", year: 2006, score: 8.9, synopsis: "In an unusual version of Edo, an eccentric freelancer takes on jobs with his companions.", images: { jpg: {} }, genres: [{ name: "Comedy" }, { name: "Action" }] }
+  { mal_id: 918, title: "Gintama", title_english: "Gintama", type: "TV", year: 2006, score: 8.9, synopsis: "In an unusual version of Edo, an eccentric freelancer takes on jobs with his companions.", images: { jpg: {} }, genres: [{ name: "Comedy" }, { name: "Action" }] }
 ];
 function findFallbackAnime(id) { return fallbackAnime.find(item => String(item.mal_id) === String(id)); }
 function logJikanError(label, error) {
