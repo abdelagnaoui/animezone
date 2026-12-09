@@ -13,6 +13,18 @@ const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 const jikanCache = new Map();
 let jikanQueue = Promise.resolve();
 let lastJikanRequestAt = 0;
+// Small bundled metadata set keeps discovery and search usable when outbound APIs are unreachable.
+const fallbackAnime = [
+  { mal_id: 1, title: "Cowboy Bebop", title_english: "Cowboy Bebop", type: "TV", year: 1998, score: 8.75, synopsis: "A crew of bounty hunters travels through space in search of their next job.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Sci-Fi" }] },
+  { mal_id: 20, title: "Naruto", title_english: "Naruto", type: "TV", year: 2002, score: 8.0, synopsis: "A young ninja works toward recognition and dreams of becoming the leader of his village.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Adventure" }] },
+  { mal_id: 21, title: "One Piece", title_english: "One Piece", type: "TV", year: 1999, score: 8.7, synopsis: "A young pirate sets out with his crew on a journey to find the legendary treasure.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Adventure" }] },
+  { mal_id: 1535, title: "Death Note", title_english: "Death Note", type: "TV", year: 2006, score: 8.6, synopsis: "A student discovers a mysterious notebook that gives its owner power over life and death.", images: { jpg: {} }, genres: [{ name: "Mystery" }, { name: "Thriller" }] },
+  { mal_id: 5114, title: "Fullmetal Alchemist: Brotherhood", title_english: "Fullmetal Alchemist: Brotherhood", type: "TV", year: 2009, score: 9.1, synopsis: "Two brothers search for a way to restore what they lost after a forbidden alchemical act.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Fantasy" }] },
+  { mal_id: 9253, title: "Steins;Gate", title_english: "Steins;Gate", type: "TV", year: 2011, score: 9.0, synopsis: "A group of friends discovers unexpected consequences while experimenting with messages to the past.", images: { jpg: {} }, genres: [{ name: "Sci-Fi" }, { name: "Thriller" }] },
+  { mal_id: 11061, title: "Hunter x Hunter", title_english: "Hunter x Hunter", type: "TV", year: 2011, score: 9.0, synopsis: "A young boy begins a journey to become a Hunter and find his absent father.", images: { jpg: {} }, genres: [{ name: "Action" }, { name: "Adventure" }] },
+  { mal_id: 9253 + 1, title: "Gintama", title_english: "Gintama", type: "TV", year: 2006, score: 8.9, synopsis: "In an unusual version of Edo, an eccentric freelancer takes on jobs with his companions.", images: { jpg: {} }, genres: [{ name: "Comedy" }, { name: "Action" }] }
+];
+function findFallbackAnime(id) { return fallbackAnime.find(item => String(item.mal_id) === String(id)); }
 function logJikanError(label, error) {
   const cause = error && error.cause;
   console.error(label, error?.message || error, cause ? { causeCode: cause.code, causeMessage: cause.message, causeName: cause.name } : "No nested cause");
@@ -90,19 +102,19 @@ async function supabaseRequest(table, options = {}) {
 // Jikan proxy with server-side caching and request throttling.
 app.get("/api/anime/top", async (req, res) => {
   try { const page = Math.max(1, Math.min(10, Number(req.query.page) || 1)); res.set("Cache-Control", "public, max-age=300"); res.json(await fetchJikan("/top/anime?page=" + page + "&limit=18", 600000)); }
-  catch (e) { logJikanError("Jikan top anime:", e); res.status(502).json({ error: "Anime data is temporarily unavailable. Please try again shortly." }); }
+  catch (e) { logJikanError("Jikan top anime:", e); res.set("X-Anime-Data-Source", "local-fallback").json({ data: fallbackAnime, pagination: { has_next_page: false } }); }
 });
 app.get("/api/anime/airing", async (req, res) => {
   try { res.set("Cache-Control", "public, max-age=300"); res.json(await fetchJikan("/seasons/now?limit=18", 600000)); }
-  catch (e) { logJikanError("Jikan airing anime:", e); res.status(502).json({ error: "Currently airing anime is temporarily unavailable." }); }
+  catch (e) { logJikanError("Jikan airing anime:", e); res.set("X-Anime-Data-Source", "local-fallback").json({ data: [], pagination: { has_next_page: false } }); }
 });
 app.get("/api/anime/search", async (req, res) => {
   try { const q = String(req.query.q || "").trim().slice(0, 100); if (!q) return res.json({ data: [] }); res.set("Cache-Control", "public, max-age=60"); res.json(await fetchJikan("/anime?q=" + encodeURIComponent(q) + "&limit=18", 60000)); }
-  catch (e) { logJikanError("Jikan search:", e); res.status(502).json({ error: "Anime search is temporarily unavailable." }); }
+  catch (e) { logJikanError("Jikan search:", e); const q = String(req.query.q || "").trim().toLowerCase(); const data = fallbackAnime.filter(item => (item.title + " " + item.title_english).toLowerCase().includes(q)); res.set("X-Anime-Data-Source", "local-fallback").json({ data }); }
 });
 app.get("/api/anime/:id", async (req, res) => {
   try { const id = String(req.params.id || ""); if (!/^\d{1,10}$/.test(id)) return res.status(400).json({ error: "Invalid anime ID." }); res.json(await fetchJikan("/anime/" + id + "/full", 1800000)); }
-  catch (e) { logJikanError("Jikan details:", e); res.status(502).json({ error: "Anime details are temporarily unavailable." }); }
+  catch (e) { logJikanError("Jikan details:", e); const item = findFallbackAnime(req.params.id); if (item) return res.set("X-Anime-Data-Source", "local-fallback").json({ data: item }); res.status(404).json({ error: "Anime details are unavailable in the offline catalog." }); }
 });
 app.post("/api/admin/login", (req, res) => {
   const password = String((req.body || {}).password || "");
