@@ -1,5 +1,15 @@
 [
   {
+    "id": "temporary-video-test-1",
+    "title": "AnimeZone — Temporary Video Test",
+    "episode": "Test 1",
+    "videoUrl": "https://fs-af093e.vincdn.net/stream/yrrvk5yyhoge813/nns-c1iw77uvWvoeHjo5Hg/1796856885",
+    "poster": "",
+    "credit": "Temporary test stream supplied by the site owner.",
+    "license": "Owner-provided test link — permission and playback availability not verified",
+    "licenseUrl": ""
+  },
+  {
     "id": "bbb-open-movie-2008",
     "title": "Big Buck Bunny (2008)",
     "episode": "Full Movie · 10 min",
